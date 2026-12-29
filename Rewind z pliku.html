@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rewind z pliku</title><style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden}
+#app{position:relative;height:100vh;height:100dvh;max-width:460px;margin:0 auto;overflow:hidden;user-select:none;touch-action:manipulation}
+#bars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:3px;z-index:5}
+#bars i{flex:1;height:3px;border-radius:2px;background:#fff4}#bars i.on{background:#fff}
+.s{position:absolute;inset:0;padding:40px 22px 28px;display:none;flex-direction:column;justify-content:safe center;gap:14px;overflow-y:auto}
+.s.on{display:flex}.s>*{flex-shrink:0}.s.on>*{animation:up .6s both}.s.on>*:nth-child(2){animation-delay:.12s}.s.on>*:nth-child(3){animation-delay:.25s}.s.on>*:nth-child(4){animation-delay:.4s}.s.on>*:nth-child(5){animation-delay:.55s}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+.k{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.8}
+h1{font-size:clamp(38px,12vw,56px);line-height:1;letter-spacing:-.03em;font-weight:900}
+h2{font-size:clamp(28px,8vw,36px);line-height:1.08;letter-spacing:-.02em;font-weight:900}
+.big{font-size:clamp(56px,19vw,92px);font-weight:900;letter-spacing:-.05em;line-height:.95;font-variant-numeric:tabular-nums}
+p{font-size:16px;line-height:1.45;opacity:.92}small{font-size:12px;opacity:.7;line-height:1.4;display:block}
+canvas{width:100%;display:block;border-radius:16px;background:#0006;flex:none}
+.r{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;background:#0004;border-radius:12px;font-size:15px;align-items:center}
+.r b{font-size:17px;white-space:nowrap}.col{display:flex;flex-direction:column;gap:7px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g div{background:#0004;border-radius:14px;padding:14px;font-size:13px}.g b{display:block;font-size:26px;font-weight:900}
+.bars{display:flex;align-items:flex-end;gap:2px;height:150px}.bars span{flex:1;background:#fff;border-radius:3px 3px 0 0;min-height:2px}
+.ax{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-top:-8px}
+.hint{position:absolute;bottom:8px;width:100%;text-align:center;font-size:11px;opacity:.55;pointer-events:none}
+button{font:inherit;color:#fff;border:0;cursor:pointer;width:100%;text-align:left}
+.tap{display:flex;flex-direction:column;gap:8px}.tabs{display:flex;gap:6px}.tabs button{text-align:center;padding:9px 0;border-radius:20px;background:#fff2;font-size:14px}.tabs button.on{background:#fff;color:#000;font-weight:800}
+.mbars{display:flex;align-items:flex-end;gap:2px;height:170px}.mbars button{flex:1;height:100%;background:none;display:flex;flex-direction:column;justify-content:flex-end;padding:0;min-width:0}
+.mbars i{display:block;width:100%}.mbars button{opacity:.45}.mbars button.on{opacity:1;background:#fff1}
+.ax2{display:flex;justify-content:space-between;font-size:11px;opacity:.7}.cbtn.on{outline:2px solid #fff}
+.r.sm{padding:6px 12px;font-size:14px}.r.sm b{font-size:14px}
+.tbtn.on,.tile.on{outline:2px solid #fff}.tile{background:#0004;border-radius:14px;padding:14px;font-size:13px}.tile b{display:block;font-size:23px;font-weight:900}
+.tdet:empty,.rdet:empty,.det:empty,.cdet:empty{display:none}
+#bars{top:0;left:0;right:0;padding:10px 10px 14px;background:linear-gradient(#000a,#0000)}
+.hint{bottom:0;padding:14px 0 8px;background:linear-gradient(#0000,#000a);opacity:1;color:#fff9}
+.out:empty{display:none}.r.pk.on,.tabs .pk.on{outline:2px solid #fff}.tile.sm2{padding:10px 12px;font-size:12px}.tile.sm2 b{font-size:19px}
+.bars button{flex:1;height:100%;background:none;padding:0;min-width:0;display:flex;align-items:flex-end}.bars button span{flex:1}.bars button.on span{opacity:1!important;background:#ffd23d}.bars{height:120px}
+.tap.tabs{flex-direction:row}.tap.tabs button{padding:9px 0;text-align:center}
+</style>
+<style>#start{justify-content:center}.file{display:block;background:#fff;color:#000;font-weight:800;text-align:center;padding:16px;border-radius:30px;cursor:pointer}</style></head><body><div id="app">
+<section class="s on" id="start" style="background:linear-gradient(165deg,#4b1d95,#db2777)"><div class="k">Demo</div><h1>Rewind<br>z Twojego<br>pliku</h1><p>Wybierz plik z Osi czasu Google (.json). Liczę wszystko na tym urządzeniu, strona nigdzie go nie wysyła.</p><label class="file">📂 Wybierz plik<input id="f" type="file" accept=".json,.txt,application/json" hidden></label><p id="msg"></p></section>
+<div id="bars"></div></div><script>
+/* uproszczone zarysy lądów (lon,lat) */
+const LAND=[
+"-5.7,50 -3,50.6 1,50.8 1.4,51.4 0.9,51.8 1.7,52.6 0.3,52.9 0.1,53.5 -1.4,54.6 -2,55.8 -3,56 -2,57.6 -4,57.7 -3,58.6 -5,58.6 -5.8,57.5 -5.6,56.4 -4.8,55.6 -5,54.8 -3.4,54.9 -3,53.9 -3,53.4 -4.6,53.3 -4.2,52.9 -5.2,51.8 -3,51.5 -4.2,51.2 -5.7,50",
+"-10,51.6 -6.3,52.2 -6,54 -5.6,54.6 -7.4,55.3 -8.6,54.8 -10,54.2 -9.6,53.2 -10.4,52.1",
+"-5.4,36.1 -2,36.7 -0.7,37.7 0.2,38.8 -0.3,39.5 0.9,41 3.2,42 3,43.2 4.5,43.4 7.5,43.8 9,44.4 10.3,43.5 11.2,42.4 13,41.2 15.7,40 16,38 17.1,39 16.5,39.7 18.4,40 16,41.4 14,42.6 13,43.8 12.3,45.4 13.7,45.7 15,44.9 17,43 19.4,41.9 19.5,40 21.5,37 23,36.5 23.2,38 22.8,40 24,40.8 26,40.8 29,41.2 28,43 29,45 31,46.5 31,59 24,59 24.3,57.3 23,57 21,57 21,55.3 19.7,54.4 18.6,54.4 18.3,54.8 16,54.3 14.2,53.9 11,54 10,54.5 10.9,56.4 10,57.6 8.2,56.8 8.6,55 8.8,54 7,53.6 4.8,53 3.5,51.4 1.6,50.9 1.5,50.2 -1.2,49.4 -1.9,49.7 -1.5,48.7 -4.7,48.5 -2.5,47.3 -1.1,46 -1.3,44 -1.8,43.4 -4,43.5 -8,43.7 -9.3,43 -8.8,42 -9.5,38.7 -8.8,37 -7,37.2 -6,36.2",
+"8.1,56 12,56 12.8,55.4 14.3,55.5 16,56.2 16.7,57.5 19,59 31,62 5,62 5,59 7,58 8,58.1 10.5,59.3 12,57.7 12.8,56.1 12,56",
+"-10,35.8 -5.9,35.8 -2,35 3,36.8 8,37 10,37.3 11,37 10,34 20,31 20,30 -10,30",
+"12.4,38 15.6,38.3 15.1,36.7",
+"8.2,41 9.6,41.2 9.6,39 8.4,39","8.6,42.4 9.4,43 9.5,41.4 8.8,41.6"].map(s=>s.split(' ').map(v=>v.split(',').map(Number)));
+const merc=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*180/Math.PI;
+function inside(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[e,f]=p[j];if((b>y)!=(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c}
+const unm=m=>(Math.atan(Math.exp(m*Math.PI/180))-Math.PI/4)*360/Math.PI;
+/* mapka z kropek */
+function mapa(cv,box,opt){const[w0,s0,e0,n0]=box,W=cv.clientWidth||360,H=W*(merc(n0)-merc(s0))/(e0-w0),r=devicePixelRatio||1;
+cv.width=W*r;cv.height=H*r;cv.style.aspectRatio=W+'/'+H;const c=cv.getContext('2d');c.scale(r,r);
+const X=lo=>(lo-w0)/(e0-w0)*W,Y=la=>(merc(n0)-merc(la))/(merc(n0)-merc(s0))*H,st=6;
+const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;const b=base.getContext('2d');b.scale(r,r);
+for(let y=st/2;y<H;y+=st)for(let x=st/2;x<W;x+=st){const lo=w0+x/W*(e0-w0),la=unm(merc(n0)-y/H*(merc(n0)-merc(s0)));
+if(LAND.some(p=>inside(lo,la,p))){b.fillStyle='#ffffff55';b.fillRect(x-1.6,y-1.6,3.2,3.2)}}
+const seg=[];(opt.lines??[0,1]).forEach(e=>(opt.data??D.L)[e].forEach(l=>{for(let i=1;i<l.length;i++)seg.push([l[i-1],l[i],e])}));
+const t0=performance.now();cancelAnimationFrame(cv._a);
+(function draw(now){const t=Math.min(1,(now-t0)/(opt.ms||3500));c.clearRect(0,0,W,H);c.drawImage(base,0,0,W,H);c.lineCap='round';c.lineWidth=opt.lw||1.6;
+const n=Math.max(0,seg.length*t|0);for(let e=0;e<2;e++){c.strokeStyle=e?'#3dffb0':'#ffd23d';c.beginPath();for(let i=0;i<n;i++){const[p,q,k]=seg[i];if(k!=e)continue;c.moveTo(X(p[0]),Y(p[1]));c.lineTo(X(q[0]),Y(q[1]))}c.stroke()}
+if(opt.fly){c.setLineDash([4,4]);c.strokeStyle='#ff7ad9';c.lineWidth=1.3;(opt.flights??D.F).forEach(f=>{const a=[X(f.p[0]),Y(f.p[1])],z=[X(f.q[0]),Y(f.q[1])],m=[(a[0]+z[0])/2,(a[1]+z[1])/2-Math.hypot(z[0]-a[0],z[1]-a[1])*.18];c.beginPath();c.moveTo(...a);c.quadraticCurveTo(...m,...z);c.stroke()});c.setLineDash([])}
+(opt.pins||[]).forEach(([lo,la,n,dx,dy])=>{const x=X(lo),y=Y(la);c.fillStyle='#fff';c.beginPath();c.arc(x,y,3.5,0,7);c.fill();c.font='700 12px system-ui';c.lineWidth=3;c.strokeStyle='#000c';const tx=Math.max(3,Math.min(W-c.measureText(n).width-3,x+(dx??6))),ty=y+(dy??4);c.strokeText(n,tx,ty);c.fillText(n,tx,ty)});
+if(t<1)cv._a=requestAnimationFrame(draw)})(t0)}
+
+const POLY={PL: '14.2,53.9 16,54.3 18.3,54.9 19.6,54.45 22.8,54.4 23.5,53.9 23.9,52.7 23.2,52.2 23.6,51.5 24.1,50.85 23.7,50.38 23.15,49.95 22.7,49.6 22.85,49.1 22,49.4 21,49.35 20.4,49.4 20.1,49.18 19.8,49.2 19.45,49.6 18.85,49.5 18.6,49.75 18.33,49.92 17.75,50.03 17.6,50.27 16.95,50.43 16.9,50.2 16.6,50.1 16.2,50.45 16.4,50.62 15.9,50.68 15.3,50.95 14.82,50.87 15.03,51.2 14.6,51.8 14.75,52.1 14.55,52.4 14.15,52.85 14.4,53.3', CZ: '12.1,50.3 12.5,49.9 13.8,48.75 15,49 16.9,48.7 17.7,48.9 18.85,49.5 18.6,49.75 18.33,49.92 17.75,50.03 17.6,50.27 16.95,50.43 16.9,50.2 16.6,50.1 16.2,50.45 16.4,50.62 15.9,50.68 15.3,50.95 14.82,50.87 14.3,50.9 13,50.5', NL: '3.4,51.35 4.4,51.38 5.1,51.3 5.85,51.15 5.7,50.85 6,50.75 6.08,51 5.9,51.05 6.2,51.4 6,51.8 6.8,51.95 7.2,53.2 4.8,53.2', BE: '2.55,51.09 3.4,51.36 4.4,51.38 5.1,51.3 5.85,51.15 5.7,50.85 6,50.75 6.4,50.32 6.1,50.1 5.8,49.55 4.8,49.8 4.2,50'};
+for(const k in POLY)POLY[k]=POLY[k].split(' ').map(v=>v.split(',').map(Number));
+const CITY="Slough:51.51,-0.59 Reading:51.45,-0.97 Londyn:51.51,-0.12 Luton:51.88,-0.42 Cambridge:52.2,0.12 Chelmsford:51.74,0.47 Leicester:52.63,-1.13 Birmingham:52.48,-1.9 Leeds:53.8,-1.55 Harrogate:54.0,-1.54 Bridlington:54.08,-0.2 Hull:53.74,-0.33 Chippenham:51.46,-2.12 Bath:51.38,-2.36 Trowbridge:51.32,-2.21 Southampton:50.9,-1.4 Portsmouth:50.8,-1.09 Chichester:50.83,-0.78 Bournemouth:50.72,-1.88 Eastbourne:50.77,0.28 Dover:51.13,1.31 Oksford:51.75,-1.26 Northampton:52.24,-0.9 Coventry:52.41,-1.51 Bedford:52.14,-0.47 Watford:51.66,-0.4 Maidenhead:51.52,-0.72 Windsor:51.48,-0.6 Bracknell:51.41,-0.75 Wokingham:51.41,-0.84 Farnborough:51.29,-0.75 Newmarket:52.25,0.41 Stansted:51.89,0.2 Uxbridge:51.54,-0.48 Rugby:52.37,-1.26 Hereford:52.06,-2.71 High_Wycombe:51.63,-0.75 Crawley:51.11,-0.19 Loughborough:52.77,-1.21 Olkusz:50.28,19.57 Bukowno:50.26,19.46 Wolbrom:50.38,19.76 Sosnowiec:50.29,19.13 Dąbrowa_Górnicza:50.33,19.2 Katowice:50.26,19.02 Jaworzno:50.2,19.27 Chrzanów:50.14,19.4 Kraków:50.06,19.94 Zawiercie:50.49,19.42 Pyrzowice:50.47,19.08 Poznań:52.41,16.93 Kołobrzeg:54.18,15.58 Koszalin:54.19,16.18 Wrocław:51.11,17.03 Zakopane:49.3,19.95 Warszawa:52.23,21.01 Kielce:50.87,20.63 Rzeszów:50.04,22.0 Częstochowa:50.81,19.12 Łódź:51.76,19.46 Opole:50.67,17.93 Kłodzko:50.43,16.65 Kudowa:50.44,16.24 Gliwice:50.29,18.67 Staszów:50.56,21.17 Busko:50.47,20.72 Piła:53.15,16.74 Bydgoszcz:53.12,18.0 Málaga:36.72,-4.42 Torremolinos:36.62,-4.5 Fuengirola:36.54,-4.62 Marbella:36.51,-4.89 Estepona:36.43,-5.15 Granada:37.18,-3.6 Nerja:36.75,-3.87 Almería:36.84,-2.46 Ronda:36.74,-5.16 Lwów:49.84,24.03 Hradec_Králové:50.21,15.83 Náchod:50.42,16.16 Ostrawa:49.83,18.28 Poprad:49.06,20.3 Stary_Smokowiec:49.14,20.22 Akwizgran:50.78,6.08 Kolonia:50.94,6.96 Chemnitz:50.83,12.92 Drezno:51.05,13.74 Kassel:51.31,9.48 Antwerpia:51.22,4.4 Bruksela:50.85,4.35 Gandawa:51.05,3.72 Calais:50.95,1.85 Dunkierka:51.03,2.37 Eindhoven:51.44,5.48 Venlo:51.37,6.17".split(' ').map(s=>{const[n,c]=s.split(':');return[n.replace(/_/g,' '),...c.split(',').map(Number)]});
+let D;
+const app=document.getElementById('app'),fmt=n=>Math.round(n).toLocaleString('pl-PL'),$=id=>document.getElementById(id);
+const rad=Math.PI/180,hav=(a,b)=>12742*Math.asin(Math.sqrt(Math.sin((b[0]-a[0])*rad/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((b[1]-a[1])*rad/2)**2));
+const ll=s=>{if(!s)return null;if(typeof s!='string')s=s.latLng||'';const m=s.match(/-?\d+(\.\d+)?/g);return m&&m.length>1?[+m[0],+m[1]]:null};
+const city=p=>{let b=null,d=25;for(const c of CITY){const x=hav(p,[c[1],c[2]]);if(x<d){d=x;b=c[0]}}return b||p[0].toFixed(1)+'°, '+p[1].toFixed(1)+'°'};
+const NAMES={GB:'🇬🇧 Wielka Brytania',PL:'🇵🇱 Polska',DE:'🇩🇪 Niemcy',ES:'🇪🇸 Hiszpania',BE:'🇧🇪 Belgia',CZ:'🇨🇿 Czechy',FR:'🇫🇷 Francja',UA:'🇺🇦 Ukraina',NL:'🇳🇱 Holandia',SK:'🇸🇰 Słowacja',XX:'🌍 Inne'};
+function country([la,lo]){if(la<35||la>59||lo<-11||lo>31)return'XX';if(la>49.9&&lo<1.75&&!(la<50.9&&lo>1.5))return lo<-5.5&&la<55.4&&la>51.3?'XX':'GB';if(inside(lo,la,POLY.PL))return'PL';if(la<43.5&&lo<4)return la>36&&lo>-9.3?'ES':'XX';if(inside(lo,la,POLY.CZ))return'CZ';if(lo>22.5&&la>44.5&&la<52)return'UA';if(lo>16.8&&la<49.7&&la>47.8)return'SK';if(inside(lo,la,POLY.NL))return'NL';if(inside(lo,la,POLY.BE))return'BE';if(lo<7.6&&la<51.1&&la>43)return'FR';return la>47.5&&la<55&&lo>5.8&&lo<15.1?'DE':'XX'}
+function analyse(j){const seg=Array.isArray(j)?j:j.semanticSegments;if(!seg)throw Error('To nie wygląda na plik z Osi czasu.');
+const P=[],V=[],A=[];
+for(const s of seg){const a=Date.parse(s.startTime),b=Date.parse(s.endTime);if(!a)continue;
+if(s.visit){const c=s.visit.topCandidate||{},p=ll(c.placeLocation);if(p&&+(s.visit.hierarchyLevel||0)==0){V.push({a,b,p,sem:String(c.semanticType||''),id:c.placeID||c.placeId});P.push([a,p],[b,p])}}
+else if(s.activity){const v=s.activity,p=ll(v.start),q=ll(v.end),ty=String(v.topCandidate?.type||'').toLowerCase().replace(/_/g,' ');A.push({a,b,p,q,ty,d:(+v.distanceMeters||0)/1000});if(p)P.push([a,p]);if(q)P.push([b,q])}
+else if(s.timelinePath)for(const x of s.timelinePath){const p=ll(x.point),tm=x.time?Date.parse(x.time):a+(+x.durationMinutesOffsetFromStartTime||0)*6e4;if(p)P.push([tm,p])}}
+if(P.length<2)throw Error('W pliku nie ma punktów trasy.');
+P.sort((x,y)=>x[0]-y[0]);
+const C=[P[0]];for(let i=1;i<P.length-1;i++){const a=C[C.length-1][1],b=P[i][1],c=P[i+1][1],x=hav(a,b),y=hav(b,c);if(x>2&&y>2&&hav(a,c)<.25*Math.min(x,y))continue;C.push(P[i])}
+C.push(P[P.length-1]);
+const fl=A.filter(r=>r.ty=='flying'&&r.p&&r.q).map(r=>({a:r.a,b:r.b,p:r.p,q:r.q}));const G=[];
+let an=C[0],prev=C[0];for(const[t,p]of C.slice(1)){const leg=hav(prev[1],p),h=(t-prev[0])/36e5;
+if(leg>500&&leg/Math.max(h,.01)>150){if(!fl.some(f=>Math.abs(f.a-prev[0])<1296e5&&hav(f.p,prev[1])<100))fl.push({a:prev[0],b:t,p:prev[1],q:p});an=prev=[t,p];continue}
+const d=hav(an[1],p);if(d>=1){if(d/Math.max((t-an[0])/36e5,1/60)<250&&d<1300&&!fl.some(f=>d>50&&t>=f.a&&t<=f.b))G.push([t,d,an[1],p]);an=[t,p]}prev=[t,p]}
+fl.sort((x,y)=>x.a-y.a);
+const ymd=t=>new Date(t).toLocaleDateString('sv-SE'),C_={},mon={},day={},yr={},hr=Array(24).fill(0),L=[[],[]],seen=new Set();let cur=null,ground=0;
+for(const[t,d,a,b]of G){ground+=d;const k=ymd(t),c=country([(a[0]+b[0])/2,(a[1]+b[1])/2]);C_[c]=(C_[c]||0)+d;mon[k.slice(0,7)]=(mon[k.slice(0,7)]||0)+d;day[k]=(day[k]||0)+d;yr[k.slice(0,4)]=(yr[k.slice(0,4)]||0)+d;if(d<30)hr[new Date(t).getHours()]+=d;
+const q=p=>[Math.round(p[1]*20)/20,Math.round(p[0]*20)/20],x=q(a),y=q(b),id=''+x+y;if(''+x==''+y)continue;if(seen.has(id)||d>60){cur=null;continue}seen.add(id);if(cur&&''+cur.at(-1)==''+x)cur.push(y);else L[0].push(cur=[x,y])}
+if(!G.length&&!fl.length)throw Error('Za mało danych o trasie w tym pliku.');
+let air=0;const F=fl.map(f=>{const km=hav(f.p,f.q);air+=km;const k=ymd(f.a);mon[k.slice(0,7)]=(mon[k.slice(0,7)]||0)+km;yr[k.slice(0,4)]=(yr[k.slice(0,4)]||0)+km;return{d:new Date(f.a).toLocaleDateString('pl-PL'),a:city(f.p),b:city(f.q),km,p:[f.p[1],f.p[0]],q:[f.q[1],f.q[0]]}});
+/* bazy: miejsca oznaczone jako dom, miesiąc po miesiącu */
+const hm={};for(const v of V)if(/home/i.test(v.sem)){const m=ymd(v.a).slice(0,7),k=v.p.map(x=>x.toFixed(1)).join();hm[m]??={};hm[m][k]=[(hm[m][k]?.[0]||0)+v.b-v.a,v.p]}
+const home={};let last=Object.values(hm)[0]&&Object.values(Object.values(hm)[0])[0][1];for(const m of Object.keys(mon).sort()){if(hm[m])last=Object.values(hm[m]).sort((a,b)=>b[0]-a[0])[0][1];home[m]=last||V[0]?.p||C[0][1]}
+const bases={};for(const m in home){const n=city(home[m]);bases[n]??=[m,m,0];bases[n][1]=m;bases[n][2]++}
+const far={};for(const[t,p]of C){const k=ymd(t),h=home[k.slice(0,7)];if(!h)continue;const d=hav(h,p);if(d>120&&(!far[k]||d>far[k][0]))far[k]=[d,p]}
+const trips=[];for(const k of Object.keys(far).sort()){const x=trips.at(-1);if(x&&(Date.parse(k)-Date.parse(x.z))<=2*864e5){x.z=k;if(far[k][0]>x.far[0])x.far=far[k]}else trips.push({a:k,z:k,far:far[k]})}
+for(const x of trips){x.km=0;for(const k in day)if(k>=x.a&&k<=x.z)x.km+=day[k];x.air=fl.reduce((s,f)=>s+(ymd(f.a)>=x.a&&ymd(f.a)<=x.z?hav(f.p,f.q):0),0);x.n=city(x.far[1])}
+const tr={};for(const r of A){const k=r.ty;tr[k]??=[0,0];tr[k][0]++;tr[k][1]+=r.d}
+return{ground,air,F,L,C:C_,mon:Object.entries(mon).sort(),yr,day,hr,tr,bases,trips:trips.sort((a,b)=>b.km+b.air-a.km-a.air).slice(0,8),places:new Set(V.map(v=>v.id)).size,visits:V.length,a:ymd(C[0][0]),z:ymd(C.at(-1)[0])}}
+const row=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,pd=s=>s.split('-').reverse().join('.');
+const M=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'],mn=k=>M[+k.slice(5)-1]+' '+k.slice(0,4);
+function render(){const tot=D.ground+D.air,pts=D.L[0].flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+let w=xs.reduce((a,b)=>Math.min(a,b),999),e=xs.reduce((a,b)=>Math.max(a,b),-999),s=ys.reduce((a,b)=>Math.min(a,b),999),n=ys.reduce((a,b)=>Math.max(a,b),-999);const box=[w-1,s-1,e+1,n+1];
+const tn={'in passenger vehicle':'Auto 🚗',walking:'Pieszo 🚶',cycling:'Rower 🚲','in bus':'Autobus 🚌',flying:'Samolot ✈️','in train':'Pociąg 🚆','in subway':'Metro 🚇','in ferry':'Prom ⛴️',skiing:'Narty ⛷️',running:'Bieg 🏃'};
+const max=Math.max(...D.mon.map(m=>m[1])),hmax=Math.max(...D.hr)||1,best=D.day&&Object.entries(D.day).sort((a,b)=>b[1]-a[1])[0]||['',0];
+const S=[['#4b1d95,#db2777',`<div class="k">${pd(D.a)} – ${pd(D.z)}</div><h1>Twój<br>Maps<br>Rewind</h1><p>Dotknij z prawej, żeby iść dalej.</p>`],
+['#0f766e,#0c1445',`<div class="k">Łącznie</div><div class="big">${fmt(tot)}</div><h2>kilometrów</h2><p>${(tot/40075).toFixed(1).replace('.',',')} okrążenia Ziemi.</p>${Object.entries(D.yr).sort().map(([y,v])=>row(y,fmt(v)+' km')).join('')}<small>Wartości przybliżone, liczone ze śladu GPS.</small>`],
+['#111827,#1e3a8a',`<div class="k">Twój ślad</div><h2>Tu byłeś</h2><canvas></canvas>`],
+['#9a3412,#4c0519',`<div class="k">Kraje</div><h2>Ile km gdzie?</h2><div class="col">${Object.entries(D.C).filter(x=>x[1]>20).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(NAMES[k],fmt(v)+' km')).join('')}</div>`],
+['#1d4ed8,#0b1026',`<div class="k">Twoje bazy</div><h2>Gdzie mieszkałeś</h2><div class="col">${Object.entries(D.bases).map(([k,v])=>row('🏠 '+k,mn(v[0])+' – '+mn(v[1]))).join('')}</div>`],
+['#be123c,#431407',`<div class="k">Wykryte automatycznie</div><h2>Największe wyprawy</h2><div class="col">${D.trips.map(x=>row(`${x.n}<small>${pd(x.a)} – ${pd(x.z)}</small>`,fmt(x.km+x.air)+' km')).join('')||'Brak dalszych wyjazdów.'}</div>`],
+['#7c2d92,#1e1b4b',`<div class="k">W chmurach</div><h2>Loty: ${D.F.length}</h2><div class="col">${D.F.map(f=>row(`${f.a} → ${f.b}<small>${f.d}</small>`,fmt(f.km)+' km')).join('')}</div>`],
+['#3b2a06,#1e0a33',`<div class="k">Miesiące · dotknij słupek</div><h2>Ile km kiedy?</h2><div class="tap col"><div class="bars">${D.mon.map((m,i)=>`<button data-i="${i}"><span style="height:${m[1]/max*100}%"></span></button>`).join('')}</div><div class="ax2"><span>${mn(D.mon[0][0])}</span><span>${mn(D.mon.at(-1)[0])}</span></div><div id="out">${row('Rekordowy dzień '+pd(best[0]),fmt(best[1])+' km')}</div></div>`],
+['#0e7490,#172554',`<div class="k">Twój rytm</div><h2>Najbardziej w trasie o ${D.hr.indexOf(hmax)}:00</h2><div class="bars">${D.hr.map(v=>`<button><span style="height:${v/hmax*100}%"></span></button>`).join('')}</div><div class="ax2"><span>0:00</span><span>12:00</span><span>23:00</span></div>`],
+['#166534,#3f6212',`<div class="k">Jak się ruszałeś</div><h2>Środki transportu</h2><div class="col">${Object.entries(D.tr).filter(x=>tn[x[0]]).sort((a,b)=>b[1][0]-a[1][0]).map(([k,v])=>row(tn[k],v[0]+'×')).join('')}</div><small>Liczba odcinków rozpoznanych przez Google.</small>`],
+['#db2777,#f97316',`<div class="k">Podsumowanie</div><h2>${fmt(tot/1000)} tys. km</h2><canvas></canvas><div class="g"><div><b>${Object.entries(D.C).filter(x=>x[1]>20&&x[0]!='XX').length}</b>krajów</div><div><b>${D.F.length}</b>lotów</div><div><b>${fmt(D.places)}</b>miejsc</div><div><b>${fmt(D.visits)}</b>wizyt</div></div><label class="file" id="again">Wczytaj inny plik</label>`]];
+const bb=$('bars');$('start').remove();
+const els=S.map(([g,h])=>{const d=document.createElement('section');d.className='s';d.style.background=`linear-gradient(165deg,${g})`;d.innerHTML=h;app.insertBefore(d,bb);bb.appendChild(document.createElement('i'));return d});
+let i=0;function go(k){i=Math.max(0,Math.min(S.length-1,k));els.forEach((e,j)=>e.classList.toggle('on',j==i));[...bb.children].forEach((b,j)=>b.className=j<=i?'on':'');els[i].scrollTop=0;const cv=els[i].querySelector('canvas');if(cv)mapa(cv,box,{data:[D.L[0]],lines:[0],fly:1,flights:D.F,ms:2500})}
+app.onclick=ev=>{if(ev.target.closest('#again'))return location.reload();const b=ev.target.closest('.tap button');if(b){const m=D.mon[b.dataset.i];els[i].querySelectorAll('.bars button').forEach(x=>x.classList.toggle('on',x==b));$('out').innerHTML=row(mn(m[0]),fmt(m[1])+' km');return}if(ev.target.closest('.tap'))return;const r=app.getBoundingClientRect();go(i+(ev.clientX-r.left<r.width*.3?-1:1))};go(0)}
+$('f').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$('msg').textContent='Liczę…';await new Promise(r=>setTimeout(r,50));
+try{D=analyse(JSON.parse(await f.text()));render()}catch(x){$('msg').textContent='Nie udało się: '+x.message;ev.target.value=''}};
+</script></body></html>
